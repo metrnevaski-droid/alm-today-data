@@ -7,6 +7,7 @@ from bs4 import BeautifulSoup
 from datetime import datetime, timedelta
 
 NEWS_URL = "https://almetyevsk.tatarstan.ru/index.htm/news/2300059.htm"
+TG_URL = "https://t.me/s/almetyevsk_vodokanal"
 BASE = "https://almetyevsk.tatarstan.ru"
 
 MONTHS = {n: i + 1 for i, n in enumerate(
@@ -64,7 +65,7 @@ def fetch_news_links(soup):
 def fetch_article_body(url):
     """Тянет текст новости — оттуда берём адреса."""
     try:
-        resp = requests.get(url, timeout=15,
+        resp = requests.get(url, timeout=30,
                             headers={"User-Agent": "Mozilla/5.0 (alm-today-bot)"})
         resp.raise_for_status()
         resp.encoding = "utf-8"
@@ -101,7 +102,7 @@ def extract_times(body):
 def fetch_admin_news():
     events = []
     try:
-        resp = requests.get(NEWS_URL, timeout=15,
+        resp = requests.get(NEWS_URL, timeout=30,
                             headers={"User-Agent": "Mozilla/5.0 (alm-today-bot)"})
         resp.raise_for_status()
         resp.encoding = "utf-8"
@@ -132,6 +133,54 @@ def fetch_admin_news():
         print(f"admin news: {e}")
     return events
 
+def fetch_telegram_news():
+    """Посты Водоканала из открытой страницы Telegram-канала."""
+    events = []
+    try:
+        resp = requests.get(TG_URL, timeout=20,
+                            headers={"User-Agent": "Mozilla/5.0 (alm-today-bot)"})
+        resp.raise_for_status()
+        resp.encoding = "utf-8"
+        soup = BeautifulSoup(resp.text, "html.parser")
+
+        for post in soup.select("div.tgme_widget_message"):
+            text_el = post.select_one("div.tgme_widget_message_text")
+            time_el = post.select_one("time")
+            if not text_el:
+                continue
+            text = text_el.get_text(" ", strip=True)
+            low = text.lower()
+            # только отключения, не дни рождения сотрудников
+            if not any(h in low for h, _ in KIND_HINTS):
+                continue
+
+            date = parse_date(text)
+            if date is None and time_el and time_el.get("datetime"):
+                try:
+                    date = datetime.fromisoformat(
+                        time_el["datetime"].replace("Z", "+00:00")).replace(tzinfo=None)
+                except ValueError:
+                    pass
+            if date is None:
+                continue
+            # посты старше вчерашнего дня не нужны — не захламляем ленту
+            if date.date() < (datetime.now() - timedelta(days=1)).date():
+                continue
+
+            h_from, h_to = extract_times(text)
+            events.append({
+                "kind": detect_kind(text),
+                "title": text.split("\n")[0][:120],
+                "place": extract_places(text),
+                "from": date.strftime(f"%Y-%m-%dT{h_from:02d}:00:00"),
+                "to": date.strftime(f"%Y-%m-%dT{h_to:02d}:00:00"),
+                "source": "Водоканал (Telegram)",
+                "note": "https://t.me/almetyevsk_vodokanal",
+            })
+    except Exception as e:
+        print(f"telegram: {e}")
+    return events
+
 
 def main():
     try:
@@ -140,7 +189,7 @@ def main():
     except FileNotFoundError:
         data = {"updated": "", "events": []}
 
-    fresh = fetch_admin_news()
+        fresh = fetch_telegram_news() + fetch_admin_news()
 
     print("Всего найдено ссылок:", len(fresh))
     for e in fresh:

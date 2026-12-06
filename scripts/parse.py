@@ -188,8 +188,8 @@ def main():
             data = json.load(f)
     except FileNotFoundError:
         data = {"updated": "", "events": []}
-
-        fresh = fetch_telegram_news() + fetch_admin_news()
+        
+fresh = fetch_telegram_news() + fetch_admin_news()
 
     print("Всего найдено ссылок:", len(fresh))
     for e in fresh:

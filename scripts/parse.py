@@ -166,7 +166,7 @@ def fetch_telegram_news():
             if date is None:
                 continue
             # посты старше вчерашнего дня не нужны — не захламляем ленту
-            if date.date() < (datetime.now() - timedelta(days=365)).date():
+            if date.date() < (datetime.now() - timedelta(days=30)).date():
                 continue
 
             h_from, h_to = extract_times(text)

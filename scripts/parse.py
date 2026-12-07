@@ -25,7 +25,6 @@ KIND_HINTS = [
 ]
 
 
-
 def detect_kind(text):
     low = text.lower()
     for hint, kind in KIND_HINTS:
@@ -57,7 +56,7 @@ def fetch_news_links(soup):
             continue
         low = title.lower()
         if not any(h in low for h, _ in KIND_HINTS):
-            continue  # берём только объявления про ЖКХ-отключения
+            continue
         if href.startswith("/"):
             href = BASE + href
         links.append((href, title))
@@ -72,33 +71,77 @@ def fetch_article_body(url):
         resp.raise_for_status()
         resp.encoding = "utf-8"
         soup = BeautifulSoup(resp.text, "html.parser")
-        texts = [p.get_text(" ", strip=True) for p in soup.select("p")]
-        body = "\n".join(t for t in texts if len(t) > 20)
-        return body[:3000]
+        texts = [p.get_text(" ", strip=True) for p in soup.select("p, li")]
+        return "\n".join(t for t in texts if len(t) > 20)[:3000]
     except Exception as e:
         print(f"article {url}: {e}")
         return ""
 
 
+# Адрес: сокращение обязательно с точкой («ул.», «пр.») либо полное слово.
+# Числа после тире не считаем домом, если за ними идёт дата («153 - 07.12.2026»).
 ADDRESS_RE = re.compile(
-    r"((?:ул\.?|улица|пр\.?|проспект)\s*\.?\s*[А-ЯЁа-яё\-]+"
-    r"(?:\s*,?\s*\d+[а-я]?(?:\s*[-–—]\s*\d+[а-я]?)?)?)"
+    r"(?:(?:ул|пр|пер)\.\s*|(?:улица|проспект|переулок)\s+)"
+    r"[А-ЯЁа-яё\-]+"
+    r"(?:\s*,?\s*\d+[а-яА-Я]?(?:\s*[-–—]\s*\d+[а-яА-Я]?)?(?!\s*[.\d]))?"
+)
+
+# Перечень домов через запятую сразу после адреса: «…, 155, 153, 147»
+CONT_RE = re.compile(r"^(?:\s*,\s*(?:и\s+)?\d+[а-яА-Я]?)+")
+
+# Слова, которые адресом быть не могут (страховка)
+BAD_ADDR = re.compile(
+    r"^(?:прекращена|будет|без|вода|воды|работ|окончания|подача|мкд|горгаз|см)\b"
 )
 
 
+def _find_in_line(text):
+    """Извлекает адреса из одного куска текста."""
+    out = []
+    for m in ADDRESS_RE.finditer(text):
+        addr = m.group(0).strip()
+        if BAD_ADDR.search(addr.lower()):
+            continue
+        out.append(addr)
+        tail = text[m.end():]
+        cont = CONT_RE.match(tail)
+        if cont:
+            base = re.match(r"^[^,]*", addr).group(0).strip()
+            for num in re.findall(r"\d+[а-яА-Я]?", cont.group(0)):
+                out.append(f"{base}, {num}")
+    return out
+
+
 def extract_places(body):
-    """Ищет в тексте перечни адресов."""
-    found = ADDRESS_RE.findall(body)
-    places = sorted(set(f.strip(" .,-–—") for f in found if len(f.strip()) > 4))
+    """Собирает адреса: сначала из построчных списков, затем из всего текста."""
+    addresses = []
+    for line in re.split(r"[\n]", body):
+        if re.match(r"\s*[-–—•]\s*", line):
+            addresses += _find_in_line(line)
+    if not addresses:
+        addresses = _find_in_line(body)
+    cleaned = []
+    for a in addresses:
+        a = a.strip(" .,;:-–—")
+        if len(a) > 4 and not BAD_ADDR.search(a.lower()):
+            cleaned.append(a)
+    places = sorted(set(cleaned))
     return "Адреса: " + ", ".join(places) if places else "см. текст новости"
 
 
 def extract_times(body):
-    """Ищет «с 9 до 20» и похожие конструкции."""
-    m = re.search(r"с\s+(\d{1,2})\s*(?:ч|:|час)?\s*до\s+(\d{1,2})", body.lower())
-    if m:
-        return int(m.group(1)), int(m.group(2))
-    return 9, 20  # разумное умолчание
+    """Возвращает (время_начала, время_конца|None, до_окончания_работ)."""
+    low = body.lower()
+    m = re.search(r"с\s+(\d{1,2})(?::(\d{2}))?", low)
+    if m is None:
+        return "09:00", "20:00", False
+    from_t = f"{int(m.group(1)):02d}:{m.group(2) or '00'}"
+    if re.search(r"до\s+окончания", low):
+        return from_t, None, True
+    m2 = re.search(r"до\s+(\d{1,2})(?::(\d{2}))?", low[m.end():])
+    if m2:
+        return from_t, f"{int(m2.group(1)):02d}:{m2.group(2) or '00'}", False
+    return from_t, None, True
 
 
 def fetch_admin_news():
@@ -121,19 +164,23 @@ def fetch_admin_news():
             if body_date is not None:
                 date = body_date
 
-            h_from, h_to = extract_times(body)
+            from_t, to_t, until = extract_times(body)
+            note = href
+            if until:
+                note = "Время ориентировочное: до окончания работ · " + href
             events.append({
                 "kind": kind,
                 "title": title[:120],
                 "place": extract_places(body),
-                "from": date.strftime(f"%Y-%m-%dT{h_from:02d}:00:00"),
-                "to": date.strftime(f"%Y-%m-%dT{h_to:02d}:00:00"),
+                "from": f"{date:%Y-%m-%dT}{from_t}:00",
+                "to": f"{date:%Y-%m-%dT}{to_t or '23:59'}:00",
                 "source": "Администрация АМР",
-                "note": href,
+                "note": note,
             })
     except Exception as e:
         print(f"admin news: {e}")
     return events
+
 
 def fetch_telegram_news():
     """Посты Водоканала из открытой страницы Telegram-канала."""
@@ -150,9 +197,9 @@ def fetch_telegram_news():
             time_el = post.select_one("time")
             if not text_el:
                 continue
-            text = text_el.get_text(" ", strip=True)
+            # \n вместо пробела — сохраняем списки адресов отдельными строками
+            text = text_el.get_text("\n", strip=True)
             low = text.lower()
-            # только отключения, не дни рождения сотрудников
             if not any(h in low for h, _ in KIND_HINTS):
                 continue
 
@@ -165,19 +212,21 @@ def fetch_telegram_news():
                     pass
             if date is None:
                 continue
-            # посты старше вчерашнего дня не нужны — не захламляем ленту
             if date.date() < (datetime.now() - timedelta(days=30)).date():
                 continue
 
-            h_from, h_to = extract_times(text)
+            from_t, to_t, until = extract_times(text)
+            note = "https://t.me/almetyevsk_vodokanal"
+            if until:
+                note = "Время ориентировочное: до окончания работ · " + note
             events.append({
                 "kind": detect_kind(text),
                 "title": text.split("\n")[0][:120],
                 "place": extract_places(text),
-                "from": date.strftime(f"%Y-%m-%dT{h_from:02d}:00:00"),
-                "to": date.strftime(f"%Y-%m-%dT{h_to:02d}:00:00"),
+                "from": f"{date:%Y-%m-%dT}{from_t}:00",
+                "to": f"{date:%Y-%m-%dT}{to_t or '23:59'}:00",
                 "source": "Водоканал (Telegram)",
-                "note": "https://t.me/almetyevsk_vodokanal",
+                "note": note,
             })
     except Exception as e:
         print(f"telegram: {e}")
@@ -190,12 +239,12 @@ def main():
             data = json.load(f)
     except FileNotFoundError:
         data = {"updated": "", "events": []}
-        
+
     fresh = fetch_telegram_news() + fetch_admin_news()
 
-    print("Всего найдено ссылок:", len(fresh))
+    print("Всего найдено событий:", len(fresh))
     for e in fresh:
-        print("-", e["title"])
+        print("-", e["title"], "|", e["place"])
 
     known_titles = {e["title"] for e in data["events"]}
     new_items = [e for e in fresh if e["title"] not in known_titles]

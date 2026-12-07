@@ -212,9 +212,7 @@ def fetch_admin_news():
                 date = body_date
 
             from_t, to_t, until = extract_times(body)
-            note = href
-            if until:
-                note = "Время ориентировочное: до окончания работ · " + href
+            note = href + href
             events.append({
                 "kind": kind,
                 "title": clean_title(title, kind)[:120],
@@ -223,6 +221,8 @@ def fetch_admin_news():
                 "to": f"{date:%Y-%m-%dT}{to_t or '23:59'}:00",
                 "source": "Администрация АМР",
                 "note": note,
+                **({"until": True} if until else {}),
+
             })
     except Exception as e:
         print(f"admin news: {e}")

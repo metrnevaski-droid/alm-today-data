@@ -143,6 +143,52 @@ def extract_times(body):
         return from_t, f"{int(m2.group(1)):02d}:{m2.group(2) or '00'}", False
     return from_t, None, True
 
+KIND_TITLES = {
+    "water": "Отключение воды",
+    "power": "Отключение электроэнергии",
+    "heat": "Отключение отопления",
+    "gas": "Отключение газа",
+    "road": "Ограничение движения",
+}
+
+PREFIX_RE = re.compile(r"^в\s+связи\s+с\s+", re.IGNORECASE)
+LEAD_NOUNS = {
+    "аварией": "авария", "аварии": "авария",
+    "заменой": "замена", "замену": "замена",
+    "заявкой": "заявка", "ремонтом": "ремонт",
+    "опрессовкой": "опрессовка", "проверкой": "проверка",
+    "устранением": "устранение", "повреждением": "повреждение",
+}
+
+# Всё, что режем из заголовка: дата («07.12.2026г.»), время («с 09:00»)
+CUT_RE = re.compile(
+    r"(?:\s*[-–—]\s*)?\d{1,2}\.\d{1,2}(?:\.\d{2,4})?\s*г?\.?"
+    r"|\s+с\s+\d{1,2}[:.]\d{2}"
+)
+# У длинных заголовков отрезаем хвост с адресами — они уже в place
+STREET_RE = re.compile(r"\s+(?:ул|пр|пер)\.\s+.*$")
+
+
+def clean_title(raw, kind):
+    """Чистит заголовок поста: убирает дату/время и канцелярское «В связи с …»."""
+    t = raw.split("\n")[0].strip()
+    t = CUT_RE.split(t)[0]
+    if len(t) > 90:
+        t = STREET_RE.split(t)[0]
+    t = t.strip(" ,;:.:-–—")
+
+    m = PREFIX_RE.match(t)
+    if m:
+        rest = t[m.end():]
+        parts = rest.split(" ", 1)
+        first = LEAD_NOUNS.get(parts[0].lower(), parts[0].lower())
+        t = first + (" " + parts[1] if len(parts) > 1 else "")
+
+    t = (t[:1].upper() + t[1:]) if t else ""
+    if len(t) < 10:
+        t = KIND_TITLES.get(kind, "Отключение")
+    return t
+
 
 def fetch_admin_news():
     events = []

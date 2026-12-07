@@ -2,8 +2,9 @@ name: Обновить данные
 
 on:
   schedule:
-    - cron: '0 4,10,16 * * *'
+    - cron: '0 * * * *'   # каждый час
   workflow_dispatch:
+
 
 permissions:
   contents: write

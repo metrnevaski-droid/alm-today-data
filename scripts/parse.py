@@ -1,5 +1,13 @@
 # -*- coding: utf-8 -*-
-"""Парсер объявлений отключений: сайт администрации Альметьевского района."""
+"""Парсер объявлений отключений для «Альметьевск сегодня».
+
+Источники:
+  1. Telegram-каналы (открытая веб-версия t.me/s/...):
+     - Водоканал Альметьевск        — аварии и отключения воды
+     - ДПС Альметьевск              — посты ДПС, камеры, перекрытия
+     - Газпром межрегионгаз Казань  — газ (республиканский охват)
+  2. Раздел объявлений сайта администрации АМР.
+"""
 import json
 import re
 import requests
@@ -7,21 +15,34 @@ from bs4 import BeautifulSoup
 from datetime import datetime, timedelta
 
 NEWS_URL = "https://almetyevsk.tatarstan.ru/index.htm/news/2300059.htm"
-TG_URL = "https://t.me/s/almetyevsk_vodokanal"
 BASE = "https://almetyevsk.tatarstan.ru"
 
-MONTHS = {n: i + 1 for i, n in enumerate(
-    ["января", "февраля", "марта", "апреля", "мая", "июня",
-     "июля", "августа", "сентября", "октября", "ноября", "декабря"])}
+TG_SOURCES = [
+    ("Водоканал (Telegram)", "https://t.me/s/almetyevsk_vodokanal"),
+    ("ДПС Альметьевск (Telegram)", "https://t.me/s/almetyevsk_dps"),
+    ("Межрегионгаз Казань (Telegram)", "https://t.me/s/news_mrgtatar"),
+]
 
+# Порядок важен: газ проверяем раньше воды, иначе «порыв газопровода»
+# уйдёт в water из-за слова «порыв».
 KIND_HINTS = [
+    ("газоснабж", "gas"),
+    ("отключение газа", "gas"),
+    ("газопровод", "gas"),
+    ("утечк", "gas"),
+    ("электроэнерг", "power"),
+    ("отоплен", "heat"),
     ("холодной воды", "water"),
     ("горячей воды", "water"),
     ("водоснабжени", "water"),
     ("порыв", "water"),
-    ("электроэнерг", "power"),
-    ("отоплен", "heat"),
-    ("газоснабж", "gas"),
+    ("перекрыти", "road"),
+    ("ограничение движения", "road"),
+    ("ремонт дорог", "road"),
+    ("камера фотовидеофиксации", "camera"),
+    ("дпс", "police"),
+    ("гибдд", "police"),
+    ("рейд", "police"),
 ]
 
 
@@ -46,6 +67,11 @@ def parse_date(text, year=None):
     return None
 
 
+MONTHS = {n: i + 1 for i, n in enumerate(
+    ["января", "февраля", "марта", "апреля", "мая", "июня",
+     "июля", "августа", "сентября", "октября", "ноября", "декабря"])}
+
+
 def fetch_news_links(soup):
     """Собирает ссылки на отдельные новости из раздела объявлений."""
     links = []
@@ -56,7 +82,7 @@ def fetch_news_links(soup):
             continue
         low = title.lower()
         if not any(h in low for h, _ in KIND_HINTS):
-            continue  # берём только объявления про ЖКХ-отключения
+            continue  # берём только объявления про отключения и дороги
         if href.startswith("/"):
             href = BASE + href
         links.append((href, title))
@@ -79,7 +105,6 @@ def fetch_article_body(url):
 
 
 # Адрес: сокращение обязательно с точкой («ул.», «пр.») либо полное слово.
-# Числа после тире не считаем домом, если за ними идёт дата («153 - 07.12.2026»).
 ADDRESS_RE = re.compile(
     r"(?:(?:ул|пр|пер)\.\s*|(?:улица|проспект|переулок)\s+)"
     r"[А-ЯЁа-яё\-]+"
@@ -126,7 +151,7 @@ def extract_places(body):
         if len(a) > 4 and not BAD_ADDR.search(a.lower()):
             cleaned.append(a)
     places = sorted(set(cleaned))
-    return "Адреса: " + ", ".join(places) if places else "см. текст новости"
+    return "Адреса: " + ", ".join(places) if places else "см. текст поста"
 
 
 def extract_times(body):
@@ -150,6 +175,8 @@ KIND_TITLES = {
     "heat": "Отключение отопления",
     "gas": "Отключение газа",
     "road": "Ограничение движения",
+    "police": "Анонс ГИБДД",
+    "camera": "Камера фотовидеофиксации",
 }
 
 PREFIX_RE = re.compile(r"^в\s+связи\s+с\s+", re.IGNORECASE)
@@ -191,6 +218,56 @@ def clean_title(raw, kind):
     return t
 
 
+def fetch_telegram_channel(source_name, channel_url):
+    """Посты одного Telegram-канала из открытой веб-версии."""
+    events = []
+    try:
+        resp = requests.get(channel_url, timeout=20,
+                            headers={"User-Agent": "Mozilla/5.0 (alm-today-bot)"})
+        resp.raise_for_status()
+        resp.encoding = "utf-8"
+        soup = BeautifulSoup(resp.text, "html.parser")
+
+        for post in soup.select("div.tgme_widget_message"):
+            text_el = post.select_one("div.tgme_widget_message_text")
+            time_el = post.select_one("time")
+            if not text_el:
+                continue
+            # \n вместо пробела — сохраняем списки адресов отдельными строками
+            text = text_el.get_text("\n", strip=True)
+            low = text.lower()
+            if not any(h in low for h, _ in KIND_HINTS):
+                continue
+
+            date = parse_date(text)
+            if date is None and time_el and time_el.get("datetime"):
+                try:
+                    date = datetime.fromisoformat(
+                        time_el["datetime"].replace("Z", "+00:00")).replace(tzinfo=None)
+                except ValueError:
+                    pass
+            if date is None:
+                continue
+            if date.date() < (datetime.now() - timedelta(days=5)).date():
+                continue  # посты старше 5 дней не нужны
+
+            kind = detect_kind(text)
+            from_t, to_t, until = extract_times(text)
+            events.append({
+                "kind": kind,
+                "title": clean_title(text, kind)[:120],
+                "place": extract_places(text),
+                "from": f"{date:%Y-%m-%dT}{from_t}:00",
+                "to": f"{date:%Y-%m-%dT}{to_t or '23:59'}:00",
+                "source": source_name,
+                "note": channel_url.replace("/s/", "/"),
+                **({"until": True} if until else {}),
+            })
+    except Exception as e:
+        print(f"telegram {source_name}: {e}")
+    return events
+
+
 def fetch_admin_news():
     events = []
     try:
@@ -212,7 +289,7 @@ def fetch_admin_news():
                 date = body_date
 
             from_t, to_t, until = extract_times(body)
-            note = href + href
+            note = href
             events.append({
                 "kind": kind,
                 "title": clean_title(title, kind)[:120],
@@ -222,63 +299,9 @@ def fetch_admin_news():
                 "source": "Администрация АМР",
                 "note": note,
                 **({"until": True} if until else {}),
-
             })
     except Exception as e:
         print(f"admin news: {e}")
-    return events
-
-
-def fetch_telegram_news():
-    """Посты Водоканала из открытой страницы Telegram-канала."""
-    events = []
-    try:
-        resp = requests.get(TG_URL, timeout=20,
-                            headers={"User-Agent": "Mozilla/5.0 (alm-today-bot)"})
-        resp.raise_for_status()
-        resp.encoding = "utf-8"
-        soup = BeautifulSoup(resp.text, "html.parser")
-
-        for post in soup.select("div.tgme_widget_message"):
-            text_el = post.select_one("div.tgme_widget_message_text")
-            time_el = post.select_one("time")
-            if not text_el:
-                continue
-            # \n вместо пробела — сохраняем списки адресов отдельными строками
-            text = text_el.get_text("\n", strip=True)
-            low = text.lower()
-            # только отключения, не дни рождения сотрудников
-            if not any(h in low for h, _ in KIND_HINTS):
-                continue
-
-            date = parse_date(text)
-            if date is None and time_el and time_el.get("datetime"):
-                try:
-                    date = datetime.fromisoformat(
-                        time_el["datetime"].replace("Z", "+00:00")).replace(tzinfo=None)
-                except ValueError:
-                    pass
-            if date is None:
-                continue
-            # посты старше месяца назад не нужны — не захламляем ленту
-            if date.date() < (datetime.now() - timedelta(days=30)).date():
-                continue
-
-            from_t, to_t, until = extract_times(text)
-            note = "https://t.me/almetyevsk_vodokanal"
-            if until:
-                note = "Время ориентировочное: до окончания работ · " + note
-            events.append({
-                "kind": detect_kind(text),
-                "title": clean_title(text, detect_kind(text))[:120],
-                "place": extract_places(text),
-                "from": f"{date:%Y-%m-%dT}{from_t}:00",
-                "to": f"{date:%Y-%m-%dT}{to_t or '23:59'}:00",
-                "source": "Водоканал (Telegram)",
-                "note": note,
-            })
-    except Exception as e:
-        print(f"telegram: {e}")
     return events
 
 
@@ -289,15 +312,26 @@ def main():
     except FileNotFoundError:
         data = {"updated": "", "events": []}
 
-    tg = fetch_telegram_news()
+    fresh = []
+    for name, url in TG_SOURCES:
+        got = fetch_telegram_channel(name, url)
+        print(f"{name}: {len(got)} событий")
+        fresh += got
+
     adm = fetch_admin_news()
-    print(f"Telegram: {len(tg)} событий, Администрация: {len(adm)} событий")
-    for e in tg + adm:
+    print(f"Администрация: {len(adm)} событий")
+    fresh += adm
+
+    for e in fresh:
         print("-", e["title"], "|", e["place"])
 
-    fresh = tg + adm
-    known_titles = {e["title"] for e in data["events"]}
-    new_items = [e for e in fresh if e["title"] not in known_titles]
+    # чистим протухшее: события, закончившиеся больше 3 дней назад, удаляем
+    cutoff = (datetime.now() - timedelta(days=3)).date()
+    data["events"] = [e for e in data["events"]
+                      if datetime.fromisoformat(e["to"][:10]).date() >= cutoff]
+
+    known = {e["title"] for e in data["events"]}
+    new_items = [e for e in fresh if e["title"] not in known]
 
     if new_items:
         data["events"] = (data["events"] + new_items)[-150:]

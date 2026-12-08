@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-08T10:58:26",
+  "updated": "2026-12-08T12:04:42",
   "events": [
     {
       "kind": "water",
@@ -22,15 +22,6 @@
     },
     {
       "kind": "water",
-      "title": "Авария на водоводе в районе Чапаева, 1",
-      "place": "см. текст поста",
-      "from": "2026-12-04T13:00:00",
-      "to": "2026-12-04T16:00:00",
-      "source": "Водоканал (Telegram)",
-      "note": "https://t.me/almetyevsk_vodokanal"
-    },
-    {
-      "kind": "water",
       "title": "Замена аварийного участка водовода в м-не Агропоселок, ул. Г. Авзала, 2",
       "place": "Адреса: ул. Урожайная, 1",
       "from": "2026-12-09T08:30:00",
@@ -38,6 +29,15 @@
       "source": "Водоканал (Telegram)",
       "note": "https://t.me/almetyevsk_vodokanal",
       "until": true
+    },
+    {
+      "kind": "water",
+      "title": "Авария на водоводе в районе Чапаева, 1",
+      "place": "см. текст поста",
+      "from": "2026-12-04T13:00:00",
+      "to": "2026-12-04T16:00:00",
+      "source": "Водоканал (Telegram)",
+      "note": "https://t.me/almetyevsk_vodokanal"
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-08T09:02:54",
+  "updated": "2026-12-08T10:58:26",
   "events": [
     {
       "kind": "water",
@@ -28,6 +28,16 @@
       "to": "2026-12-04T16:00:00",
       "source": "Водоканал (Telegram)",
       "note": "https://t.me/almetyevsk_vodokanal"
+    },
+    {
+      "kind": "water",
+      "title": "Замена аварийного участка водовода в м-не Агропоселок, ул. Г. Авзала, 2",
+      "place": "Адреса: ул. Урожайная, 1",
+      "from": "2026-12-09T08:30:00",
+      "to": "2026-12-09T23:59:00",
+      "source": "Водоканал (Telegram)",
+      "note": "https://t.me/almetyevsk_vodokanal",
+      "until": true
     }
   ]
 }

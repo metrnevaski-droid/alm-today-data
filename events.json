@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-10T11:41:54",
+  "updated": "2026-12-10T13:42:56",
   "events": [
     {
       "kind": "water",
@@ -77,6 +77,16 @@
       "to": "2026-12-10T20:00:00",
       "source": "Водоканал (Telegram)",
       "note": "https://t.me/almetyevsk_vodokanal"
+    },
+    {
+      "kind": "water",
+      "title": "Замена аварийного участка водопровода в районе ул. Фахретдина, 62а",
+      "place": "Адреса: ул. Фахретдина, 62",
+      "from": "2026-12-11T08:30:00",
+      "to": "2026-12-11T23:59:00",
+      "source": "Водоканал (Telegram)",
+      "note": "https://t.me/almetyevsk_vodokanal",
+      "until": true
     }
   ]
 }

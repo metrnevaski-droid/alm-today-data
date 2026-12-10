@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-10T06:47:27",
+  "updated": "2026-12-10T11:41:54",
   "events": [
     {
       "kind": "water",
@@ -68,6 +68,15 @@
       "source": "Водоканал (Telegram)",
       "note": "https://t.me/almetyevsk_vodokanal",
       "until": true
+    },
+    {
+      "kind": "water",
+      "title": "Устранение порыва по адресу ул. Радищева, д. 13",
+      "place": "Адреса: ул. Радищева",
+      "from": "2026-12-10T09:00:00",
+      "to": "2026-12-10T20:00:00",
+      "source": "Водоканал (Telegram)",
+      "note": "https://t.me/almetyevsk_vodokanal"
     }
   ]
 }

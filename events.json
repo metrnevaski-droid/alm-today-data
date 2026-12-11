@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-11T11:32:02",
+  "updated": "2026-12-11T13:30:24",
   "events": [
     {
       "kind": "water",
@@ -98,6 +98,15 @@
       "source": "Водоканал (Telegram)",
       "note": "https://t.me/almetyevsk_vodokanal",
       "until": true
+    },
+    {
+      "kind": "water",
+      "title": "Схема водоснабжения и водоотведения г. Альметьевска на период с 2018-2033 гг",
+      "place": "см. текст поста",
+      "from": "2018-05-24T09:00:00",
+      "to": "2018-05-24T20:00:00",
+      "source": "Администрация АМР",
+      "note": "https://almetyevsk.tatarstan.ru/shema-vodosnabzheniya-i-vodootvedeniya-mo-g.htm"
     }
   ]
 }

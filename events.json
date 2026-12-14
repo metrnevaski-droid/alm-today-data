@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-14T20:18:17",
+  "updated": "2026-12-14T22:01:03",
   "events": [
     {
       "kind": "water",
@@ -83,10 +83,11 @@
       "kind": "water",
       "title": "Схема водоснабжения и водоотведения г. Альметьевска на период с 2018-2033 гг",
       "place": "см. текст поста",
-      "from": "2018-05-24T09:00:00",
-      "to": "2018-05-24T20:00:00",
+      "from": "2026-12-15T20:00:00",
+      "to": "2026-12-15T23:59:00",
       "source": "Администрация АМР",
-      "note": "https://almetyevsk.tatarstan.ru/shema-vodosnabzheniya-i-vodootvedeniya-mo-g.htm"
+      "note": "https://almetyevsk.tatarstan.ru/shema-vodosnabzheniya-i-vodootvedeniya-mo-g.htm",
+      "until": true
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-16T12:50:12",
+  "updated": "2026-12-16T13:54:29",
   "events": [
     {
       "kind": "water",
@@ -10,6 +10,15 @@
       "source": "Администрация АМР",
       "note": "https://almetyevsk.tatarstan.ru/shema-vodosnabzheniya-i-vodootvedeniya-mo-g.htm",
       "until": true
+    },
+    {
+      "kind": "water",
+      "title": "Устранение порыва по адресу ул. Галеева, д. 35",
+      "place": "Адреса: ул. Галеева",
+      "from": "2026-12-16T09:00:00",
+      "to": "2026-12-16T20:00:00",
+      "source": "Водоканал (Telegram)",
+      "note": "https://t.me/almetyevsk_vodokanal"
     },
     {
       "kind": "water",
@@ -30,15 +39,6 @@
       "source": "Водоканал (Telegram)",
       "note": "https://t.me/almetyevsk_vodokanal",
       "until": true
-    },
-    {
-      "kind": "water",
-      "title": "Устранение порыва по адресу ул. Галеева, д. 35",
-      "place": "Адреса: ул. Галеева",
-      "from": "2026-12-16T09:00:00",
-      "to": "2026-12-16T20:00:00",
-      "source": "Водоканал (Telegram)",
-      "note": "https://t.me/almetyevsk_vodokanal"
     }
   ]
 }

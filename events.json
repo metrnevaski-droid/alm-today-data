@@ -3,16 +3,6 @@
   "events": [
     {
       "kind": "water",
-      "title": "Схема водоснабжения и водоотведения г. Альметьевска на период с 2018-2033 гг",
-      "place": "см. текст поста",
-      "from": "2026-12-15T20:00:00",
-      "to": "2026-12-15T23:59:00",
-      "source": "Администрация АМР",
-      "note": "https://almetyevsk.tatarstan.ru/shema-vodosnabzheniya-i-vodootvedeniya-mo-g.htm",
-      "until": true
-    },
-    {
-      "kind": "water",
       "title": "Устранение порыва по адресу ул. Галеева, д. 35",
       "place": "Адреса: ул. Галеева",
       "from": "2026-12-16T09:00:00",

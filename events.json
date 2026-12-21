@@ -1,16 +1,6 @@
 {
-  "updated": "2026-12-20T23:36:39",
+  "updated": "2026-12-21T01:17:23",
   "events": [
-    {
-      "kind": "water",
-      "title": "Авария на водоводе в районе ул. Ленина, 125",
-      "place": "Адреса: ул. Ленина, 125",
-      "from": "2026-12-17T10:50:00",
-      "to": "2026-12-17T23:59:00",
-      "source": "Водоканал (Telegram)",
-      "note": "https://t.me/almetyevsk_vodokanal",
-      "until": true
-    },
     {
       "kind": "water",
       "title": "Авария на водопроводе в районе  4 водоподьема  ",
@@ -29,6 +19,16 @@
       "to": "2026-12-16T20:00:00",
       "source": "Водоканал (Telegram)",
       "note": "https://t.me/almetyevsk_vodokanal"
+    },
+    {
+      "kind": "water",
+      "title": "Авария на водоводе в районе ул. Ленина, 125",
+      "place": "Адреса: ул. Ленина, 125",
+      "from": "2026-12-17T10:50:00",
+      "to": "2026-12-17T23:59:00",
+      "source": "Водоканал (Telegram)",
+      "note": "https://t.me/almetyevsk_vodokanal",
+      "until": true
     }
   ]
 }

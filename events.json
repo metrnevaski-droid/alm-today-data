@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-21T11:44:44",
+  "updated": "2026-12-21T12:54:43",
   "events": [
     {
       "kind": "water",
@@ -29,6 +29,15 @@
       "source": "Водоканал (Telegram)",
       "note": "https://t.me/almetyevsk_vodokanal",
       "until": true
+    },
+    {
+      "kind": "water",
+      "title": "Устранение порыва по адресу: село Калейкино, ул. Шайдуллина, д. 5",
+      "place": "Адреса: ул. Шайдуллина",
+      "from": "2026-12-21T09:00:00",
+      "to": "2026-12-21T20:00:00",
+      "source": "Водоканал (Telegram)",
+      "note": "https://t.me/almetyevsk_vodokanal"
     }
   ]
 }
